@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Water Restriction Calculator - Complete with Vaptans</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f0f4f8;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      padding: 1.5rem;
+    }
+    .calculator-card {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 1.5rem;
+      padding: 2rem;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    }
+    h1 { color: #0b2b4e; font-size: 1.5rem; margin-bottom: 0.3rem; }
+    
+    .physiology-box {
+      background: linear-gradient(135deg, #e8f0fa, #f0f6fe);
+      border: 2px solid #b3d4fc;
+      border-radius: 1rem;
+      padding: 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+    .physiology-box h3 {
+      color: #0b2b4e;
+      margin-bottom: 0.8rem;
+      font-size: 0.95rem;
+    }
+    
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    @media (max-width: 850px) { .grid-2col { grid-template-columns: 1fr; } }
+    
+    .card {
+      background: #fff;
+      border: 2px solid #dce3ea;
+      border-radius: 1rem;
+      padding: 1.2rem;
+    }
+    .card h2 {
+      font-size: 1rem;
+      color: #0b2b4e;
+      margin-bottom: 0.8rem;
+      border-bottom: 2px solid #e9eff4;
+      padding-bottom: 0.5rem;
+    }
+    .input-group { margin-bottom: 0.6rem; }
+    .input-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.78rem;
+      color: #1e3b5a;
+      margin-bottom: 0.15rem;
+    }
+    .input-group input, .input-group select {
+      width: 100%;
+      padding: 0.4rem 0.55rem;
+      border: 1.5px solid #dce3ea;
+      border-radius: 0.5rem;
+      font-size: 0.82rem;
+      background: #f9fbfd;
+    }
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+    .btn-calc {
+      background: #0b2b4e;
+      color: white;
+      border: none;
+      padding: 0.7rem;
+      border-radius: 2rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+    .btn-calc:hover { background: #123c64; }
+    
+    .results-container { margin-top: 1.5rem; display: none; }
+    
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 850px) { .summary-grid { grid-template-columns: 1fr 1fr; } }
+    
+    .summary-card {
+      border-radius: 1rem;
+      padding: 1.2rem;
+      text-align: center;
+      color: white;
+    }
+    .summary-card .big-number {
+      font-size: 2rem;
+      font-weight: 700;
+    }
+    .summary-card .label {
+      font-size: 0.7rem;
+      opacity: 0.9;
+      margin-top: 0.3rem;
+      line-height: 1.3;
+    }
+    .summary-card.restrictive { background: linear-gradient(135deg, #f5576c, #c62828); }
+    .summary-card.moderate { background: linear-gradient(135deg, #f093fb, #e65100); }
+    .summary-card.liberal { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+    
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 850px) { .detail-grid { grid-template-columns: 1fr; } }
+    
+    .result-box {
+      background: #f8fafc;
+      border-radius: 0.8rem;
+      padding: 1rem;
+      border: 1.5px solid #dce3ea;
+    }
+    .result-box h3 {
+      font-size: 0.9rem;
+      color: #0b2b4e;
+      margin-bottom: 0.6rem;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.35rem 0;
+      font-size: 0.82rem;
+      border-bottom: 1px solid #e9eff4;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-label { color: #4a6272; }
+    .result-value {
+      font-weight: 700;
+      color: #0b2b4e;
+      font-family: 'Courier New', monospace;
+    }
+    .result-value.positive { color: #1e7b4c; }
+    .result-value.negative { color: #c62828; }
+    
+    .formula-box {
+      background: #f0f6fe;
+      border-left: 3px solid #0f6cbf;
+      padding: 0.5rem 0.8rem;
+      border-radius: 0.4rem;
+      margin-top: 0.4rem;
+      font-size: 0.76rem;
+      font-family: 'Courier New', monospace;
+    }
+    
+    .alert {
+      padding: 0.8rem 1rem;
+      border-radius: 0.5rem;
+      margin-top: 0.6rem;
+      font-weight: 500;
+      font-size: 0.82rem;
+    }
+    .alert-warning { background: #fff3e0; border-left: 4px solid #e65100; }
+    .alert-success { background: #e8f5e9; border-left: 4px solid #1e7b4c; }
+    .alert-info { background: #e3f2fd; border-left: 4px solid #0b2b4e; }
+    .alert-danger { background: #ffebee; border-left: 4px solid #c62828; }
+    .alert-vaptan { background: #f3e5f5; border-left: 4px solid #6a1b9a; }
+    
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.5rem;
+      font-size: 0.78rem;
+    }
+    .comparison-table th {
+      background: #0b2b4e;
+      color: white;
+      padding: 0.5rem;
+      text-align: center;
+      font-size: 0.75rem;
+    }
+    .comparison-table td {
+      padding: 0.45rem;
+      text-align: center;
+      border: 1px solid #dce3ea;
+    }
+    .comparison-table tr:nth-child(even) { background: #f8fafc; }
+    .comparison-table tr.selected-row {
+      background: #e8f5e9;
+      font-weight: 700;
+      outline: 2px solid #1e7b4c;
+    }
+    .comparison-table tr.vaptan-row {
+      background: #f3e5f5;
+    }
+    
+    .treatment-algorithm {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 1rem;
+      padding: 1.5rem;
+      margin-top: 1rem;
+    }
+    .treatment-algorithm h3 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+    }
+    .treatment-step {
+      background: rgba(255,255,255,0.15);
+      border-radius: 0.5rem;
+      padding: 0.8rem;
+      margin-bottom: 0.5rem;
+    }
+    .treatment-step .step-number {
+      display: inline-block;
+      background: white;
+      color: #764ba2;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      text-align: center;
+      font-weight: 700;
+      margin-right: 0.5rem;
+    }
+    
+    .vaptan-info-box {
+      background: #f3e5f5;
+      border: 2px solid #6a1b9a;
+      border-radius: 1rem;
+      padding: 1.2rem;
+      margin-top: 1rem;
+    }
+    .vaptan-info-box h3 {
+      color: #6a1b9a;
+      margin-bottom: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator-card">
+    <h1>💧 Free Water Restriction & SIADH Treatment Calculator</h1>
+    
+    <!-- Physiology explanation -->
+    <div class="physiology-box">
+      <h3>🧠 SIADH Treatment Hierarchy</h3>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.8rem; text-align:center;">
+        <div>
+          <strong>🥇 First Line</strong><br>
+          <span style="font-size:0.85rem;">Fluid Restriction + Urea</span><br>
+          <span style="font-size:0.75rem; opacity:0.8;">Physiological, well-tolerated</span>
+        </div>
+        <div>
+          <strong>🥈 Second Line</strong><br>
+          <span style="font-size:0.85rem;">NaCl Tablets</span><br>
+          <span style="font-size:0.75rem; opacity:0.8;">Na⁺ repletion, but causes thirst</span>
+        </div>
+        <div>
+          <strong>🥉 Third Line</strong><br>
+          <span style="font-size:0.85rem;">Vaptans (Tolvaptan)</span><br>
+          <span style="font-size:0.75rem; opacity:0.8;">Refractory/severe cases</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2col">
+      <!-- Patient Data -->
+      <div class="card">
+        <h2>👤 Patient Demographics</h2>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Age (years)</label>
+            <input type="number" id="age" value="72" min="18" max="120">
+          </div>
+          <div class="input-group">
+            <label>Sex</label>
+            <select id="sex">
+              <option value="male">Male</option>
+              <option value="female" selected>Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Weight (kg)</label>
+            <input type="number" id="weight" value="62" min="30" max="300" step="0.1">
+          </div>
+          <div class="input-group">
+            <label>Height (cm)</label>
+            <input type="number" id="height" value="160" min="100" max="250" step="0.1">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Serum Na⁺ (mmol/L)</label>
+            <input type="number" id="serumNa" value="122" min="95" max="160">
+          </div>
+          <div class="input-group">
+            <label>Serum Osm (mOsm/kg)</label>
+            <input type="number" id="serumOsm" value="258" min="200" max="350">
+          </div>
+        </div>
+        <div class="formula-box" id="tbwDisplay">TBW: --.- L (Watson)</div>
+      </div>
+
+      <!-- Urine + Interventions -->
+      <div class="card">
+        <h2>🔬 Urine Chemistry & Clinical Status</h2>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Urine Na⁺ (mmol/L)</label>
+            <input type="number" id="urineNa" value="78" min="0" max="300">
+          </div>
+          <div class="input-group">
+            <label>Urine K⁺ (mmol/L)</label>
+            <input type="number" id="urineK" value="38" min="0" max="150">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Urine Osm (mOsm/kg)</label>
+            <input type="number" id="urineOsm" value="485" min="50" max="1200">
+          </div>
+          <div class="input-group">
+            <label>Urine Output (mL/24h)</label>
+            <input type="number" id="urineOutput" value="1600" min="200" max="10000">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Neurological Symptoms</label>
+          <select id="symptoms" onchange="autoCalculate()">
+            <option value="mild">Mild (confusion, fatigue)</option>
+            <option value="moderate" selected>Moderate (lethargy, disorientation)</option>
+            <option value="severe">Severe (seizures, coma)</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>💊 Urea Supplement</label>
+            <select id="ureaDose" onchange="autoCalculate()">
+              <option value="0">None</option>
+              <option value="15" selected>15g BID (30g/day)</option>
+              <option value="30">30g BID (60g/day)</option>
+              <option value="45">45g BID (90g/day)</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>🧂 NaCl Tablets</label>
+            <select id="naclDose" onchange="autoCalculate()">
+              <option value="0">None</option>
+              <option value="3">1g TID (3g/day)</option>
+              <option value="6">2g TID (6g/day)</option>
+              <option value="9" selected>3g TID (9g/day)</option>
+              <option value="12">4g TID (12g/day)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-calc" onclick="calculateAll()">🔍 Generate Treatment Plan</button>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-container" id="resultsContainer">
+      <!-- Summary Cards -->
+      <div class="summary-grid">
+        <div class="summary-card restrictive" id="cardEFWC">
+          <div class="big-number" id="valEFWC">--</div>
+          <div class="label">EFWC (L/24h)</div>
+        </div>
+        <div class="summary-card moderate" id="cardRestriction">
+          <div class="big-number" id="valRestriction">--</div>
+          <div class="label">Fluid Restriction (mL/24h)</div>
+        </div>
+        <div class="summary-card liberal" id="cardUreaEffect">
+          <div class="big-number" id="valUreaBenefit">--</div>
+          <div class="label">Urea: FWC Benefit</div>
+        </div>
+        <div class="summary-card restrictive" id="cardNaClPenalty">
+          <div class="big-number" id="valNaClPenalty">--</div>
+          <div class="label">NaCl: Thirst Penalty</div>
+        </div>
+      </div>
+
+      <!-- Sensitivity Tables -->
+      <div class="detail-grid">
+        <div class="result-box">
+          <h3>📈 Urea Dose vs Fluid Restriction</h3>
+          <div id="ureaSensitivityTable"></div>
+        </div>
+        <div class="result-box">
+          <h3>📈 NaCl Dose vs Fluid Restriction</h3>
+          <div id="naclSensitivityTable"></div>
+        </div>
+      </div>
+
+      <!-- Vaptan Consideration -->
+      <div class="vaptan-info-box" id="vaptanSection" style="display:none;">
+        <h3>💊 Vaptan Consideration (Tolvaptan/Conivaptan)</h3>
+        <div id="vaptanContent"></div>
+      </div>
+
+      <!-- Treatment Plan -->
+      <div id="treatmentPlanSection"></div>
+    </div>
+  </div>
+
+  <script>
+    // ============ CORE CALCULATIONS ============
+    
+    function safeParse(elementId, defaultValue) {
+      const el = document.getElementById(elementId);
+      if (!el) return defaultValue;
+      const val = parseFloat(el.value);
+      return isNaN(val) || val === null || val === undefined ? defaultValue : val;
+    }
+
+    function calculateTBW() {
+      const sex = document.getElementById('sex').value;
+      const weight = safeParse('weight', 70);
+      const height = safeParse('height', 170);
+      const age = safeParse('age', 65);
+      
+      let tbw;
+      if (sex === 'male') {
+        tbw = 2.447 - 0.09156 * age + 0.1074 * height + 0.3362 * weight;
+      } else {
+        tbw = -2.097 + 0.1069 * height + 0.2466 * weight;
+      }
+      
+      tbw = Math.max(20, Math.min(60, tbw));
+      if (isNaN(tbw)) tbw = weight * 0.5;
+      
+      document.getElementById('tbwDisplay').textContent = `TBW: ${tbw.toFixed(1)} L (Watson)`;
+      return tbw;
+    }
+
+    function calculateUreaFWCIncrease(ureaDailyGrams) {
+      if (!ureaDailyGrams || ureaDailyGrams <= 0) return 0;
+      const osmoles = (ureaDailyGrams / 60) * 1000;
+      return osmoles / 285;
+    }
+
+    function calculateNaClThirstPenalty(naclDailyGrams, serumNa, tbw) {
+      if (!naclDailyGrams || naclDailyGrams <= 0) {
+        return { dailyGrams: 0, expectedNaRise: 0, thirstIncreaseMl: 0, restrictionReduction: 0 };
+      }
+      
+      const totalNaMmol = naclDailyGrams * 17.1;
+      const expectedNaRise = (totalNaMmol * 0.85) / tbw;
+      const thirstIncreaseMl = Math.round(expectedNaRise * 125);
+      const restrictionReduction = Math.round(thirstIncreaseMl * 0.8);
+      
+      return {
+        dailyGrams: naclDailyGrams,
+        expectedNaRise: expectedNaRise,
+        thirstIncreaseMl: thirstIncreaseMl,
+        restrictionReduction: restrictionReduction
+      };
+    }
+
+    function calculateEFWC(urineOutputMl, urineNa, urineK, serumNa) {
+      const urineOutputL = urineOutputMl / 1000;
+      const electrolyteSum = urineNa + urineK;
+      const efwc = urineOutputL * (1 - electrolyteSum / serumNa);
+      
+      return {
+        urineOutputL: urineOutputL,
+        efwc: isNaN(efwc) ? 0 : efwc,
+        isNegative: efwc < 0
+      };
+    }
+
+    function calculateFluidRestriction(baseEFWC, ureaFwcIncrease, naclPenalty, urineOutputMl) {
+      const insensibleLosses = 500;
+      const totalEFWC = baseEFWC + ureaFwcIncrease;
+      
+      let baseRestriction, severity;
+      
+      if (totalEFWC < -0.5) {
+        baseRestriction = 800; severity = 'VERY STRICT';
+      } else if (totalEFWC < 0) {
+        baseRestriction = 1000; severity = 'STRICT';
+      } else if (totalEFWC < 1.0) {
+        baseRestriction = 1500; severity = 'MODERATE';
+      } else if (totalEFWC < 2.0) {
+        baseRestriction = 2000; severity = 'LIBERAL';
+      } else {
+        baseRestriction = 2500; severity = 'VERY LIBERAL';
+      }
+      
+      let finalRestriction = baseRestriction - naclPenalty.restrictionReduction;
+      finalRestriction = Math.max(400, Math.min(3000, finalRestriction));
+      
+      if (isNaN(finalRestriction)) finalRestriction = 1500;
+      
+      return {
+        baseRestriction: baseRestriction,
+        naclPenaltyMl: naclPenalty.restrictionReduction,
+        finalRestriction: Math.round(finalRestriction),
+        severity: severity,
+        totalEFWC: totalEFWC
+      };
+    }
+
+    /**
+     * Vaptan appropriateness assessment
+     */
+    function assessVaptanAppropriateness(serumNa, symptoms, efwcData, restriction) {
+      const criteria = [];
+      let vaptanScore = 0;
+      let recommendation = '';
+      let tolvaptanDose = '';
+      
+      // Check severity criteria
+      if (serumNa < 120) {
+        criteria.push('Severe hyponatremia (Na⁺ < 120)');
+        vaptanScore += 3;
+      } else if (serumNa < 125) {
+        criteria.push('Moderate hyponatremia (Na⁺ 120-124)');
+        vaptanScore += 1;
+      }
+      
+      // Symptom severity
+      if (symptoms === 'severe') {
+        criteria.push('Severe neurological symptoms (seizures/coma)');
+        vaptanScore += 5;
+        recommendation = 'URGENT: Consider hypertonic saline first, then vaptan';
+      } else if (symptoms === 'moderate') {
+        criteria.push('Moderate symptoms (lethargy/disorientation)');
+        vaptanScore += 2;
+      }
+      
+      // EFWC indicates severe SIADH
+      if (efwcData.isNegative && efwcData.efwc < -0.5) {
+        criteria.push('Severe water retention (EFWC < -0.5 L/24h)');
+        vaptanScore += 2;
+      }
+      
+      // Very strict restriction needed
+      if (restriction.finalRestriction < 800) {
+        criteria.push('Very strict fluid restriction required (<800 mL)');
+        vaptanScore += 2;
+      }
+      
+      // Treatment resistance
+      if (restriction.finalRestriction < 1000 && restriction.severity.includes('STRICT')) {
+        criteria.push('Fluid restriction likely to fail due to severity');
+        vaptanScore += 1;
+      }
+      
+      // Determine recommendation
+      if (vaptanScore >= 5) {
+        recommendation = 'STRONGLY CONSIDER VAPTAN THERAPY';
+        tolvaptanDose = 'Tolvaptan 15mg PO daily (titrate to 30-60mg)';
+      } else if (vaptanScore >= 3) {
+        recommendation = 'CONSIDER VAPTAN if urea/fluid restriction fails';
+        tolvaptanDose = 'Tolvaptan 15mg PO daily (starting dose)';
+      } else if (vaptanScore >= 1) {
+        recommendation = 'Vaptan may be considered for refractory cases';
+        tolvaptanDose = 'Would require specialist consultation';
+      } else {
+        recommendation = 'Vaptan NOT indicated - trial urea/fluid restriction first';
+        tolvaptanDose = 'N/A';
+      }
+      
+      return {
+        criteria: criteria,
+        vaptanScore: vaptanScore,
+        recommendation: recommendation,
+        tolvaptanDose: tolvaptanDose,
+        isIndicated: vaptanScore >= 3
+      };
+    }
+
+    // ============ MAIN CALCULATION ============
+    
+    function calculateAll() {
+      const serumNa = safeParse('serumNa', 140);
+      const urineNa = safeParse('urineNa', 50);
+      const urineK = safeParse('urineK', 30);
+      const urineOutput = safeParse('urineOutput', 1500);
+      const ureaDoseBID = safeParse('ureaDose', 0);
+      const naclDose = safeParse('naclDose', 0);
+      const symptoms = document.getElementById('symptoms').value;
+      const tbw = calculateTBW();
+      
+      const efwcData = calculateEFWC(urineOutput, urineNa, urineK, serumNa);
+      const ureaFwcIncrease = calculateUreaFWCIncrease(ureaDoseBID * 2);
+      const naclPenalty = calculateNaClThirstPenalty(naclDose, serumNa, tbw);
+      const restriction = calculateFluidRestriction(efwcData.efwc, ureaFwcIncrease, naclPenalty, urineOutput);
+      const vaptanAssessment = assessVaptanAppropriateness(serumNa, symptoms, efwcData, restriction);
+      
+      // Display results
+      document.getElementById('valEFWC').textContent = efwcData.efwc.toFixed(3);
+      document.getElementById('valRestriction').textContent = restriction.finalRestriction;
+      document.getElementById('valUreaBenefit').textContent = '+' + ureaFwcIncrease.toFixed(2) + ' L';
+      document.getElementById('valNaClPenalty').textContent = '-' + naclPenalty.restrictionReduction + ' mL';
+      
+      // Color cards
+      document.getElementById('cardEFWC').className = 'summary-card ' + (efwcData.isNegative ? 'restrictive' : 'liberal');
+      document.getElementById('cardRestriction').className = 'summary-card ' + 
+        (restriction.severity.includes('STRICT') ? 'restrictive' : 
+         restriction.severity.includes('MODERATE') ? 'moderate' : 'liberal');
+      
+      // Generate tables
+      generateUreaSensitivityTable(efwcData.efwc, naclPenalty, urineOutput, ureaDoseBID * 2);
+      generateNaClSensitivityTable(efwcData.efwc, ureaFwcIncrease, tbw, serumNa, urineOutput, naclDose);
+      
+      // Vaptan section
+      generateVaptanSection(vaptanAssessment, serumNa, symptoms);
+      
+      // Treatment plan
+      generateTreatmentPlan(restriction, ureaFwcIncrease, naclPenalty, vaptanAssessment, serumNa, symptoms, tbw);
+      
+      document.getElementById('resultsContainer').style.display = 'block';
+    }
+
+    function generateUreaSensitivityTable(baseEFWC, naclPenalty, urineOutput, currentUreaDaily) {
+      let html = '<table class="comparison-table"><thead><tr>';
+      html += '<th>Urea Dose</th><th>FWC Increase</th><th>Base Allowance</th><th>NaCl Penalty</th><th>Final Restriction</th><th>Status</th>';
+      html += '</tr></thead><tbody>';
+      
+      [0, 30, 60, 90].forEach(dose => {
+        const ureaFwc = calculateUreaFWCIncrease(dose);
+        const restriction = calculateFluidRestriction(baseEFWC, ureaFwc, naclPenalty, urineOutput);
+        const isSelected = Math.abs(dose - currentUreaDaily) < 1;
+        
+        html += `<tr class="${isSelected ? 'selected-row' : ''}">`;
+        html += `<td>${dose === 0 ? 'None' : (dose/2) + 'g BID'}${isSelected ? ' ✓' : ''}</td>`;
+        html += `<td style="color:#1e7b4c;">+${ureaFwc.toFixed(2)} L</td>`;
+        html += `<td>${restriction.baseRestriction} mL</td>`;
+        html += `<td style="color:#c62828;">-${naclPenalty.restrictionReduction} mL</td>`;
+        html += `<td style="font-weight:700;">${restriction.finalRestriction} mL</td>`;
+        html += `<td>${restriction.severity}</td>`;
+        html += '</tr>';
+      });
+      
+      html += '</tbody></table>';
+      document.getElementById('ureaSensitivityTable').innerHTML = html;
+    }
+
+    function generateNaClSensitivityTable(baseEFWC, ureaFwc, tbw, serumNa, urineOutput, currentNaClDose) {
+      let html = '<table class="comparison-table"><thead><tr>';
+      html += '<th>NaCl Dose</th><th>Na⁺ Rise</th><th>Thirst</th><th>Penalty</th><th>Final Restriction</th><th>Status</th>';
+      html += '</tr></thead><tbody>';
+      
+      [0, 3, 6, 9, 12].forEach(dose => {
+        const naclPenalty = calculateNaClThirstPenalty(dose, serumNa, tbw);
+        const restriction = calculateFluidRestriction(baseEFWC, ureaFwc, naclPenalty, urineOutput);
+        const isSelected = Math.abs(dose - currentNaClDose) < 0.5;
+        
+        html += `<tr class="${isSelected ? 'selected-row' : ''}">`;
+        html += `<td>${dose === 0 ? 'None' : dose + 'g/day'}${isSelected ? ' ✓' : ''}</td>`;
+        html += `<td style="color:#1e7b4c;">+${naclPenalty.expectedNaRise.toFixed(2)}</td>`;
+        html += `<td style="color:#c62828;">+${naclPenalty.thirstIncreaseMl} mL</td>`;
+        html += `<td style="color:#c62828;">-${naclPenalty.restrictionReduction} mL</td>`;
+        html += `<td style="font-weight:700;">${restriction.finalRestriction} mL</td>`;
+        html += `<td>${restriction.severity}</td>`;
+        html += '</tr>';
+      });
+      
+      html += '</tbody></table>';
+      document.getElementById('naclSensitivityTable').innerHTML = html;
+    }
+
+    function generateVaptanSection(vaptan, serumNa, symptoms) {
+      const vaptanSection = document.getElementById('vaptanSection');
+      
+      if (!vaptan.isIndicated && symptoms !== 'severe') {
+        vaptanSection.style.display = 'none';
+        return;
+      }
+      
+      vaptanSection.style.display = 'block';
+      
+      let html = '';
+      
+      // Vaptan criteria
+      html += '<div class="result-row"><span class="result-label">Vaptan Score</span>';
+      html += `<span class="result-value" style="font-size:1.2rem; color:${vaptan.vaptanScore >= 5 ? '#c62828' : vaptan.vaptanScore >= 3 ? '#e65100' : '#1e7b4c'};">${vaptan.vaptanScore}/10</span></div>`;
+      
+      html += '<div style="margin-top:0.5rem;"><strong>Criteria Met:</strong></div>';
+      vaptan.criteria.forEach(criterion => {
+        html += `<div style="font-size:0.8rem; padding:0.2rem 0;">• ${criterion}</div>`;
+      });
+      
+      html += `<div class="alert alert-vaptan" style="margin-top:0.8rem;">
+        <strong>💊 Recommendation:</strong> ${vaptan.recommendation}<br>
+        <strong>Dose:</strong> ${vaptan.tolvaptanDose}
+      </div>`;
+      
+      // Vaptan monitoring
+      html += `
+        <div class="alert alert-warning" style="margin-top:0.5rem;">
+          <strong>⚠️ Vaptan Safety Monitoring:</strong><br>
+          • Initiate in hospital with q6h Na⁺ monitoring for first 24-48h<br>
+          • Risk of over-rapid correction (>8 mmol/L/24h) → ODS risk<br>
+          • Allow patient to drink to thirst (do NOT fluid restrict with vaptans)<br>
+          • Contraindicated: Liver disease (tolvaptan), hypovolemic hyponatremia<br>
+          • If Na⁺ rises >8 mmol/L in 24h: Give D5W or desmopressin to relower
+        </div>`;
+      
+      // Comparison: Urea vs Vaptans
+      html += `
+        <div style="margin-top:0.8rem;">
+          <strong>📊 Urea vs Vaptans Comparison:</strong>
+          <table class="comparison-table">
+            <thead><tr>
+              <th>Feature</th><th>💊 Urea</th><th>💊 Tolvaptan</th>
+            </tr></thead>
+            <tbody>
+              <tr><td>Mechanism</td><td>Osmotic diuresis</td><td>V2 receptor antagonist</td></tr>
+              <tr><td>Onset</td><td>12-24 hours</td><td>2-4 hours</td></tr>
+              <tr><td>Na⁺ Rise</td><td>2-4 mmol/L/day</td><td>4-8 mmol/L/day</td></tr>
+              <tr><td>Overcorrection Risk</td><td>Low</td><td>HIGH (requires monitoring)</td></tr>
+              <tr><td>Thirst</td><td>Minimal</td><td>Significant (aquaresis)</td></tr>
+              <tr><td>Cost</td><td>$ (inexpensive)</td><td>$$$ (expensive)</td></tr>
+              <tr><td>Fluid Restriction</td><td>Required</td><td>NOT required (let drink to thirst)</td></tr>
+              <tr><td>Best For</td><td>Chronic SIADH</td><td>Refractory/severe SIADH</td></tr>
+            </tbody>
+          </table>
+        </div>`;
+      
+      document.getElementById('vaptanContent').innerHTML = html;
+    }
+
+    function generateTreatmentPlan(restriction, ureaFwc, naclPenalty, vaptan, serumNa, symptoms, tbw) {
+      const ureaDoseBID = safeParse('ureaDose', 0);
+      const naclDose = safeParse('naclDose', 0);
+      const totalNaRise = naclPenalty.expectedNaRise + (ureaFwc * 1.5);
+      const daysToTarget = Math.ceil((130 - serumNa) / Math.max(0.5, totalNaRise));
+      
+      let html = '<div class="treatment-algorithm">';
+      html += '<h3>🎯 Personalized Treatment Plan</h3>';
+      
+      // Step 1: Assessment
+      html += `
+        <div class="treatment-step">
+          <span class="step-number">1</span>
+          <strong>Assessment:</strong> ${symptoms === 'severe' ? 'SEVERE SIADH' : symptoms === 'moderate' ? 'MODERATE SIADH' : 'MILD SIADH'} 
+          | Na⁺ ${serumNa} mmol/L | EFWC ${document.getElementById('valEFWC').textContent} L/24h
+        </div>`;
+      
+      // Step 2: Acute management if severe
+      if (symptoms === 'severe' || serumNa < 115) {
+        html += `
+          <div class="treatment-step" style="background:rgba(255,0,0,0.2);">
+            <span class="step-number">⚠️</span>
+            <strong>ACUTE MANAGEMENT:</strong> Hypertonic saline 3% 100mL bolus over 10 min (may repeat x2) for severe symptoms.<br>
+            Target: ↑ Na⁺ by 4-6 mmol/L in first 6 hours to reverse cerebral edema.<br>
+            Then transition to maintenance therapy below.
+          </div>`;
+      }
+      
+      // Step 3: Fluid Restriction
+      html += `
+        <div class="treatment-step">
+          <span class="step-number">2</span>
+          <strong>Fluid Restriction:</strong> ${restriction.finalRestriction} mL/24h (${restriction.severity})<br>
+          <span style="font-size:0.8rem;">Includes ALL liquids: water, soup, ice cream, IV fluids, liquid medications</span>
+          ${restriction.finalRestriction < 800 ? '<br><span style="color:#ffeb3b;">⚠️ Very strict - assess compliance daily</span>' : ''}
+        </div>`;
+      
+      // Step 4: Urea
+      if (ureaDoseBID > 0) {
+        html += `
+          <div class="treatment-step">
+            <span class="step-number">3</span>
+            <strong>💊 Urea:</strong> ${ureaDoseBID}g BID (${ureaDoseBID * 2}g/day)<br>
+            <span style="font-size:0.8rem;">• Increases FWC by +${ureaFwc.toFixed(2)} L/24h<br>
+            • Dissolve in 30-60mL juice/yogurt<br>
+            • Does NOT increase thirst (unlike NaCl)</span>
+          </div>`;
+      }
+      
+      // Step 5: NaCl
+      if (naclDose > 0) {
+        html += `
+          <div class="treatment-step">
+            <span class="step-number">4</span>
+            <strong>🧂 NaCl Tablets:</strong> ${naclDose}g/day (${(naclDose/3).toFixed(0)}g TID)<br>
+            <span style="font-size:0.8rem;">• Expected Na⁺ rise: +${naclPenalty.expectedNaRise.toFixed(2)} mmol/L/day<br>
+            • ⚠️ Thirst penalty: -${naclPenalty.restrictionReduction} mL (must tighten restriction)<br>
+            • ${naclPenalty.thirstIncreaseMl > 300 ? '🔴 High thirst risk - monitor compliance closely' : '🟡 Moderate thirst - counsel patient'}</span>
+          </div>`;
+      }
+      
+      // Step 6: Vaptan if indicated
+      if (vaptan.isIndicated) {
+        html += `
+          <div class="treatment-step" style="background:rgba(106,27,154,0.3);">
+            <span class="step-number">5</span>
+            <strong>💊 CONSIDER VAPTAN:</strong> ${vaptan.recommendation}<br>
+            <span style="font-size:0.8rem;">• ${vaptan.tolvaptanDose}<br>
+            • Score: ${vaptan.vaptanScore}/10 criteria met<br>
+            • If using vaptan: STOP fluid restriction, allow patient to drink to thirst<br>
+            • Monitor Na⁺ q6h for first 48h</span>
+          </div>`;
+      }
+      
+      // Step 7: Expected outcomes
+      html += `
+        <div class="treatment-step">
+          <span class="step-number">📊</span>
+          <strong>Expected Outcomes:</strong><br>
+          • 24h Na⁺ rise: +${totalNaRise.toFixed(1)} mmol/L ${totalNaRise > 8 ? '<span style="color:#ffeb3b;">⚠️ Approaching overcorrection limit</span>' : '<span style="color:#4caf50;">✓ Safe rate</span>'}<br>
+          • Time to Na⁺ 130: ~${daysToTarget} days<br>
+          • Monitoring: Serum Na⁺ q${totalNaRise > 6 ? '6' : '12'}h, urine lytes q24h, daily weight<br>
+          • Target: Na⁺ rise ≤8 mmol/L in first 24h
+        </div>`;
+      
+      // Step 8: Safety net
+      html += `
+        <div class="treatment-step" style="background:rgba(255,152,0,0.2);">
+          <span class="step-number">🚨</span>
+          <strong>Rescue Protocol (if Na⁺ rises >8 mmol/L in 24h):</strong><br>
+          • D5W 10 mL/kg IV over 1-2 hours OR<br>
+          • Desmopressin 2mcg IV (can repeat q8h)<br>
+          • Recheck Na⁺ q2h until stable<br>
+          • Goal: Bring Na⁺ back down to ≤8 mmol/L above baseline
+        </div>`;
+      
+      html += '</div>';
+      
+      // Add clinical pearls
+      html += `
+        <div class="alert alert-info" style="margin-top:1rem;">
+          <strong>💡 Clinical Pearls:</strong><br>
+          • <strong>Urea is preferred over NaCl</strong> for chronic SIADH (less thirst, better FWC increase)<br>
+          • <strong>Vaptans reserved for:</strong> Refractory cases, severe symptoms, or when fluid restriction fails<br>
+          • <strong>Never combine vaptans with fluid restriction</strong> - risk of overcorrection!<br>
+          • <strong>SIADH treatment is a marathon, not a sprint</strong> - slow correction prevents ODS
+        </div>`;
+      
+      document.getElementById('treatmentPlanSection').innerHTML = html;
+    }
+
+    function autoCalculate() { calculateAll(); }
+    window.addEventListener('DOMContentLoaded', calculateAll);
+  </script>
+</body>
+</html>
